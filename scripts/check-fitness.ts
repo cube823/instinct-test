@@ -11,11 +11,16 @@ assert.equal(getFitness({ survival: 50, reproduction: 15 }).weakness, "끝까지
 assert.equal(getFitness({ survival: 15, reproduction: 50 }).weakness, "인기는 많은데 첫 겨울을 못 넘긴다");
 assert.equal(getFitness({ survival: 35, reproduction: 30 }).weakness, null);
 
-// 백분위: 표본 30명 미만이면 숨김, 최상위는 1%, 꼴찌는 100%
+// 백분위: 표본 30명 미만이면 숨김, 1~100%로 자름
 assert.equal(topPercent(50, [[30, 30, 29]]), null);
 assert.deepEqual(topPercent(100, [[50, 50, 1], [30, 30, 99]]), { total: 100, top: 1 });
-assert.deepEqual(topPercent(0, [[10, 10, 1], [30, 30, 99]]), { total: 100, top: 100 });
-assert.deepEqual(topPercent(50, [[50, 50, 10], [30, 30, 90]]), { total: 100, top: 11 });
+assert.deepEqual(topPercent(0, [[10, 10, 1], [30, 30, 99]]), { total: 100, top: 99 });
+assert.deepEqual(topPercent(50, [[50, 50, 10], [30, 30, 90]]), { total: 100, top: 10 });
+assert.deepEqual(topPercent(0, [[30, 30, 30]]), { total: 30, top: 100 }); // 표본에 내가 없고 꼴찌여도 100% 이하
+// 약점 경계: 16점 차는 양방향 모두 문구가 붙는다
+assert.notEqual(getFitness({ survival: 38, reproduction: 22 }).weakness, null);
+assert.notEqual(getFitness({ survival: 22, reproduction: 38 }).weakness, null);
+assert.equal(getFitness({ survival: 37, reproduction: 22 }).weakness, null);
 
 // 성향 모델 10만 명 티어 분포 (기준선 조정용: 목표 F5 D10 C20 B30 A20 S10 SS4 SSS1)
 const dist: Record<string, number> = {};
