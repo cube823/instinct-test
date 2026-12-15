@@ -25,7 +25,7 @@ const TIERS: { min: number; tier: FitnessTier; comment: string }[] = [
   { min: 0, tier: "F", comment: "진화의 막다른 골목. 하지만 화석은 남는다" },
 ];
 
-const norm = (axis: number) => Math.min(Math.max((axis - 10) / 40, 0), 1);
+export const norm = (axis: number) => Math.min(Math.max((axis - 10) / 40, 0), 1);
 
 export function getFitness({ survival, reproduction }: Scores): Fitness {
   const s = norm(survival);
