@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { toPng } from "html-to-image";
 import { getResult } from "@/lib/scoring";
 import type { TestResult } from "@/lib/scoring";
-import { getFitness } from "@/lib/fitness";
+import { getFitness, topPercent } from "@/lib/fitness";
 import { resultTypes } from "@/data/results";
 import type { Gender, Intensity } from "@/data/results";
 import {
@@ -625,6 +625,7 @@ function ResultContent() {
   );
   const reproductionPercent = 100 - survivalPercent;
   const fitness = getFitness(result.scores);
+  const fitnessRank = topPercent(fitness.score, stats?.scorePairs);
 
   return (
     <div className="min-h-screen py-8 px-4">
@@ -708,6 +709,11 @@ function ResultContent() {
                 {fitness.score}점
               </span>
             </p>
+            {fitnessRank && (
+              <p className="text-[#FFB703] font-semibold mt-2">
+                참여자 {fitnessRank.total.toLocaleString()}명 중 상위 {fitnessRank.top}%
+              </p>
+            )}
             <p className="text-white/90 mt-3">{fitness.comment}</p>
             {fitness.weakness && (
               <p className="text-sm text-[#FFB703] mt-2">⚠ {fitness.weakness}</p>

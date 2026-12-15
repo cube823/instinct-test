@@ -59,7 +59,18 @@
 - 공유 문구 세 곳(Web Share, 클립보드, 카카오 description)에 `· 진화 적합도 {티어}`를 붙였다.
 - 검증 스크립트 `scripts/check-fitness.ts`: 경계값 단언 8개와 티어 분포 출력. 실행은 `npx tsx scripts/check-fitness.ts`.
 
-### 2단계: "N명 중 몇 등" (DB 연결이 선행)
+### 2단계: "N명 중 몇 등" (코드 완료, 원격 D1 생성 대기)
+
+2026-12-15: DB는 Supabase 대신 Cloudflare D1로 정했다. 배포가 이미 Cloudflare Pages라 계정 하나로 끝나고, D1 코드와 마이그레이션이 이미 커밋돼 있다. 커밋 안 된 Supabase 전환 작업은 쓰지 않는다.
+
+- `/api/stats`가 `scorePairs: [생존, 번식, 인원][]`를 같이 돌려준다. 적합도 공식은 클라이언트 `getFitness` 하나에만 둔다.
+- `topPercent()`: 나보다 적합도가 높은 사람 비율로 "상위 x%"를 낸다. 표본이 30명 미만이면 숨긴다.
+- `wrangler.toml`에 `pages_build_output_dir = "out"`을 넣었다. Pages가 이 파일의 D1 바인딩을 읽게 하려는 설정이다.
+- 로컬 D1 검증: 41건 저장, `/api/stats`, `/api/results/:id`, 동적 OG 모두 정상. 생존 44 / 번식 42는 "SS 82점, 참여자 41명 중 상위 3%"로 나온다.
+- 남은 일: `wrangler login` → `d1 create instinct-test-db` → `database_id` 교체 → `d1 migrations apply --remote` → 배포.
+
+원래 계획:
+
 
 1. Supabase(또는 D1)를 실제로 연결해 결과 저장과 `/api/stats`를 살린다.
 2. `/api/stats`에 적합도 점수 분포를 추가한다. 점수는 0~100 정수라 101칸 히스토그램이면 된다.

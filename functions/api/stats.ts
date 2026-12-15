@@ -4,10 +4,14 @@ interface Env {
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   try {
-    const [countResult, distributionResult] = await Promise.all([
+    const [countResult, distributionResult, pairResult] = await Promise.all([
       context.env.DB.prepare("SELECT COUNT(*) as total FROM results").first(),
       context.env.DB.prepare(
         "SELECT result_type, COUNT(*) as count FROM results GROUP BY result_type"
+      ).all(),
+      // 적합도 백분위용. 점수 조합은 최대 41x41이라 그대로 내려보내고 계산은 클라이언트 getFitness가 한다.
+      context.env.DB.prepare(
+        "SELECT survival_score as s, reproduction_score as r, COUNT(*) as c FROM results GROUP BY s, r"
       ).all(),
     ]);
 
@@ -21,7 +25,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     }
 
     return Response.json(
-      { total, distribution },
+      {
+        total,
+        distribution,
+        scorePairs: (pairResult.results ?? []).map((row) => [row.s, row.r, row.c]),
+      },
       {
         headers: {
           "Cache-Control": "public, max-age=60",

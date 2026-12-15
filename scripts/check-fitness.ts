@@ -1,6 +1,6 @@
 // 실행: npx tsx scripts/check-fitness.ts
 import assert from "node:assert/strict";
-import { getFitness } from "../src/lib/fitness";
+import { getFitness, topPercent } from "../src/lib/fitness";
 
 assert.equal(getFitness({ survival: 50, reproduction: 50 }).tier, "SSS");
 assert.equal(getFitness({ survival: 10, reproduction: 10 }).score, 0);
@@ -10,6 +10,12 @@ assert.equal(getFitness({ survival: 30, reproduction: 30 }).tier, "B");
 assert.equal(getFitness({ survival: 50, reproduction: 15 }).weakness, "끝까지 살아남지만 자손은 0명 엔딩");
 assert.equal(getFitness({ survival: 15, reproduction: 50 }).weakness, "인기는 많은데 첫 겨울을 못 넘긴다");
 assert.equal(getFitness({ survival: 35, reproduction: 30 }).weakness, null);
+
+// 백분위: 표본 30명 미만이면 숨김, 최상위는 1%, 꼴찌는 100%
+assert.equal(topPercent(50, [[30, 30, 29]]), null);
+assert.deepEqual(topPercent(100, [[50, 50, 1], [30, 30, 99]]), { total: 100, top: 1 });
+assert.deepEqual(topPercent(0, [[10, 10, 1], [30, 30, 99]]), { total: 100, top: 100 });
+assert.deepEqual(topPercent(50, [[50, 50, 10], [30, 30, 90]]), { total: 100, top: 11 });
 
 // 성향 모델 10만 명 티어 분포 (기준선 조정용: 목표 F5 D10 C20 B30 A20 S10 SS4 SSS1)
 const dist: Record<string, number> = {};

@@ -39,3 +39,20 @@ export function getFitness({ survival, reproduction }: Scores): Fitness {
 
   return { score, tier, comment, weakness };
 }
+
+// 참여자 중 나보다 적합도가 높은 사람 비율(%). 표본이 적으면 null → 화면에서 숨긴다.
+export const MIN_SAMPLE = 30;
+export function topPercent(
+  myScore: number,
+  pairs: [number, number, number][] | undefined
+): { total: number; top: number } | null {
+  if (!pairs) return null;
+  let total = 0;
+  let higher = 0;
+  for (const [survival, reproduction, count] of pairs) {
+    total += count;
+    if (getFitness({ survival, reproduction }).score > myScore) higher += count;
+  }
+  if (total < MIN_SAMPLE) return null;
+  return { total, top: Math.max(1, Math.ceil(((higher + 1) / total) * 100)) };
+}

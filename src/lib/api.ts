@@ -25,6 +25,7 @@ export interface SavedResult {
 export interface Stats {
   total: number;
   distribution: Record<string, number>;
+  scorePairs?: [survival: number, reproduction: number, count: number][];
 }
 
 export async function saveResult(
