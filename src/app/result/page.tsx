@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { toPng } from "html-to-image";
 import { getResult } from "@/lib/scoring";
 import type { TestResult } from "@/lib/scoring";
+import { getFitness } from "@/lib/fitness";
 import { resultTypes } from "@/data/results";
 import type { Gender, Intensity } from "@/data/results";
 import {
@@ -431,7 +432,7 @@ function ResultContent() {
       try {
         await navigator.share({
           title: `나의 본능 유형: ${typeName}`,
-          text: `생존 ${result.scores.survival}점 / 번식 ${result.scores.reproduction}점`,
+          text: `생존 ${result.scores.survival}점 / 번식 ${result.scores.reproduction}점 · 진화 적합도 ${getFitness(result.scores).tier}`,
           url: shareUrl,
         });
         return;
@@ -441,7 +442,7 @@ function ResultContent() {
     }
 
     // Fallback: clipboard
-    const shareText = `나의 본능 유형은 ${typeName}! 🧬\n생존 ${result.scores.survival}점 / 번식 ${result.scores.reproduction}점\n${shareUrl}`;
+    const shareText = `나의 본능 유형은 ${typeName}! 🧬\n생존 ${result.scores.survival}점 / 번식 ${result.scores.reproduction}점 · 진화 적합도 ${getFitness(result.scores).tier}\n${shareUrl}`;
     navigator.clipboard.writeText(shareText).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -482,7 +483,7 @@ function ResultContent() {
       objectType: "feed",
       content: {
         title: `나의 본능 유형: ${typeName}`,
-        description: `생존 ${result.scores.survival}점 / 번식 ${result.scores.reproduction}점`,
+        description: `생존 ${result.scores.survival}점 / 번식 ${result.scores.reproduction}점 · 진화 적합도 ${getFitness(result.scores).tier}`,
         imageUrl: ogImageUrl,
         link: {
           mobileWebUrl: shareUrl,
@@ -623,6 +624,7 @@ function ResultContent() {
     (result.scores.survival / totalScore) * 100
   );
   const reproductionPercent = 100 - survivalPercent;
+  const fitness = getFitness(result.scores);
 
   return (
     <div className="min-h-screen py-8 px-4">
@@ -690,6 +692,29 @@ function ResultContent() {
                 {reproductionPercent}%
               </motion.div>
             </div>
+          </motion.div>
+
+          {/* Darwin fitness tier */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6 }}
+            className="mb-10 rounded-2xl bg-[#2C2C35] text-white p-6 text-center"
+          >
+            <p className="text-sm text-white/60 mb-2">진화 적합도</p>
+            <p className="text-5xl font-bold tracking-tight mb-1">
+              {fitness.tier}
+              <span className="text-xl font-semibold text-white/60 ml-2">
+                {fitness.score}점
+              </span>
+            </p>
+            <p className="text-white/90 mt-3">{fitness.comment}</p>
+            {fitness.weakness && (
+              <p className="text-sm text-[#FFB703] mt-2">⚠ {fitness.weakness}</p>
+            )}
+            <p className="text-xs text-white/40 mt-4">
+              살아남을 확률 × 자손을 남길 확률
+            </p>
           </motion.div>
 
           <div className="border-t border-[#E8E4DC] pt-8 mb-8" />
