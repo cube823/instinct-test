@@ -1,7 +1,12 @@
 name = "instinct-test"
 compatibility_date = "2024-12-01"
+pages_build_output_dir = "out"
+
+# 카카오 JavaScript 키: 빌드 시 번들에 박히는 공개값(도메인 제한). toml이 Pages 설정 기준이라 여기 둔다.
+[vars]
+NEXT_PUBLIC_KAKAO_KEY = "9f3e2f7df697780efb5862333db19e88"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "instinct-test-db"
-database_id = "placeholder-replace-after-d1-create"
+database_id = "4070231c-059f-437e-acd6-f195bfe0f11a"
