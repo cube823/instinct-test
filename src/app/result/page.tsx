@@ -8,6 +8,8 @@ import { getResult } from "@/lib/scoring";
 import type { TestResult } from "@/lib/scoring";
 import { getFitness, topPercent } from "@/lib/fitness";
 import { pickEra, rollEra } from "@/lib/era";
+import { ShareCertificate, CERT_PIXEL_RATIO } from "@/components/ShareCertificate";
+import type { CertFormat } from "@/components/ShareCertificate";
 import type { Scores } from "@/lib/scoring";
 import { resultTypes } from "@/data/results";
 import type { Gender, Intensity } from "@/data/results";
@@ -301,11 +303,13 @@ function ResultContent() {
   const [gender, setGender] = useState<Gender | null>(null);
   const [showGenderModal, setShowGenderModal] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [certFormat, setCertFormat] = useState<CertFormat>("feed");
+  const [hideScores, setHideScores] = useState(false);
+  const certRef = useRef<HTMLDivElement>(null);
   const [resultId, setResultId] = useState<string | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [challengeOpponent, setChallengeOpponent] = useState<string | null>(null);
   const [kakaoReady, setKakaoReady] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
 
   // Load and initialize Kakao SDK
   useEffect(() => {
@@ -497,16 +501,16 @@ function ResultContent() {
   }, [result, gender, getShareUrl]);
 
   const handleDownloadImage = async () => {
-    if (!cardRef.current) return;
+    if (!certRef.current || !result) return;
 
     try {
-      const dataUrl = await toPng(cardRef.current, {
+      const dataUrl = await toPng(certRef.current, {
         cacheBust: true,
-        pixelRatio: 2,
+        pixelRatio: CERT_PIXEL_RATIO,
       });
 
       const link = document.createElement("a");
-      link.download = "instinct-test-result.png";
+      link.download = `instinct-${getFitness(result.scores).tier}-${certFormat}.png`;
       link.href = dataUrl;
       link.click();
     } catch (error) {
@@ -689,7 +693,6 @@ function ResultContent() {
 
         {/* Result card (for image generation) */}
         <div
-          ref={cardRef}
           className="bg-white rounded-2xl shadow-sm p-8 mb-6"
         >
           {/* Type header */}
@@ -880,6 +883,29 @@ function ResultContent() {
 
         <EraGacha scores={result.scores} />
 
+        {/* Off-screen certificate for image export (wrapper is offset so the captured node has no position) */}
+        <div aria-hidden className="fixed -left-[10000px] top-0">
+          <ShareCertificate
+            ref={certRef}
+            format={certFormat}
+            hideScores={hideScores}
+            typeName={typeName}
+            subtitle={resultType.subtitle}
+            accent={
+              result.dominantAxis === "survival"
+                ? "#3D4D7A"
+                : result.dominantAxis === "reproduction"
+                  ? "#FF2A1B"
+                  : "#B87830"
+            }
+            survival={result.scores.survival}
+            reproduction={result.scores.reproduction}
+            fitness={fitness}
+            rank={fitnessRank}
+            host={typeof window === "undefined" ? "" : window.location.host}
+          />
+        </div>
+
         {/* Share & actions */}
         <div className="space-y-3 mb-8">
           {/* Primary: Share */}
@@ -889,6 +915,39 @@ function ResultContent() {
           >
             {copied ? "복사 완료!" : "공유하기"}
           </button>
+
+          {/* Certificate options: format + hide scores */}
+          <div className="flex items-center justify-between gap-3 bg-white rounded-2xl px-4 py-3 shadow-sm">
+            <div className="flex rounded-full bg-[#F5F0E8] p-1" role="group" aria-label="인증서 규격">
+              {(
+                [
+                  ["feed", "피드 4:5"],
+                  ["story", "스토리 9:16"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={certFormat === value}
+                  onClick={() => setCertFormat(value)}
+                  className={`px-3 py-1.5 rounded-full text-sm font-semibold transition-colors ${
+                    certFormat === value ? "bg-[#2C2C35] text-white" : "text-[#8A8690]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <label className="flex items-center gap-2 text-sm text-[#2C2C35] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hideScores}
+                onChange={(e) => setHideScores(e.target.checked)}
+                className="w-4 h-4 accent-[#2C2C35]"
+              />
+              점수 가리기
+            </label>
+          </div>
 
           {/* Secondary row: Image save + Kakao */}
           <div className="grid grid-cols-2 gap-3">
