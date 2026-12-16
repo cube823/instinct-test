@@ -7,6 +7,8 @@ import { toPng } from "html-to-image";
 import { getResult } from "@/lib/scoring";
 import type { TestResult } from "@/lib/scoring";
 import { getFitness, topPercent } from "@/lib/fitness";
+import { pickEra, rollEra } from "@/lib/era";
+import type { Scores } from "@/lib/scoring";
 import { resultTypes } from "@/data/results";
 import type { Gender, Intensity } from "@/data/results";
 import {
@@ -172,6 +174,51 @@ function StatsSection({
         })}
       </div>
     </motion.div>
+  );
+}
+
+// Era gacha: drop my instincts into a random era
+function EraGacha({ scores }: { scores: Scores }) {
+  const [era, setEra] = useState(() => pickEra());
+  const { survivalPct, kids, outcome, line } = rollEra(scores, era);
+  const outcomeColor =
+    outcome === "dead" ? "text-[#8A8690]" : outcome === "alone" ? "text-[#3D4D7A]" : "text-[#FF2A1B]";
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm p-6 mb-6 text-center">
+      <h2 className="text-xl font-bold mb-1">시대 가챠</h2>
+      <p className="text-sm text-[#8A8690] mb-5">내 본능 그대로 다른 시대에 태어났다면?</p>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={era.id}
+          initial={{ opacity: 0, rotateX: 90 }}
+          animate={{ opacity: 1, rotateX: 0 }}
+          exit={{ opacity: 0, rotateX: -90 }}
+          transition={{ duration: 0.35 }}
+          className="bg-[#F5F0E8] rounded-xl p-5 mb-4"
+        >
+          <p className="text-4xl mb-2" aria-hidden>{era.emoji}</p>
+          <p className="font-bold text-lg mb-3">{era.name}</p>
+          <div className="flex justify-center gap-6 mb-3">
+            <div>
+              <p className="text-xs text-[#8A8690]">생존 확률</p>
+              <p className="text-2xl font-bold text-[#3D4D7A]">{survivalPct}%</p>
+            </div>
+            <div>
+              <p className="text-xs text-[#8A8690]">남긴 자손</p>
+              <p className="text-2xl font-bold text-[#FF2A1B]">{kids}명</p>
+            </div>
+          </div>
+          <p className={`font-semibold ${outcomeColor}`}>{line}</p>
+        </motion.div>
+      </AnimatePresence>
+      <button
+        onClick={() => setEra((prev) => pickEra(prev.id))}
+        className="w-full border-2 border-[#2C2C35] text-[#2C2C35] font-bold py-3 rounded-full transition-all active:scale-[0.98] hover:bg-[#2C2C35] hover:text-white"
+      >
+        다른 시대로 다시 돌리기
+      </button>
+    </div>
   );
 }
 
@@ -830,6 +877,8 @@ function ResultContent() {
             본능테스트
           </div>
         </div>
+
+        <EraGacha scores={result.scores} />
 
         {/* Share & actions */}
         <div className="space-y-3 mb-8">
