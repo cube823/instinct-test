@@ -7,6 +7,7 @@ import { toPng } from "html-to-image";
 import { getResult } from "@/lib/scoring";
 import type { TestResult } from "@/lib/scoring";
 import { getFitness, topPercent } from "@/lib/fitness";
+import { tallyFactions, type Axis } from "@/lib/faction";
 import { pickEra, rollEra } from "@/lib/era";
 import { ShareCertificate, CERT_PIXEL_RATIO } from "@/components/ShareCertificate";
 import type { CertFormat } from "@/components/ShareCertificate";
@@ -96,6 +97,48 @@ const compatibilityData: Record<
   half: { good: ["찐번식", "균형형"] },
   balanced: { good: ["균형형", "모든 유형"] },
 };
+
+const FACTION_NAME: Record<Axis, string> = { survival: "생존파", reproduction: "번식파", balanced: "균형파" };
+
+// 이번 달 시즌 진영전: 생존파 vs 번식파 (균형파는 중립)
+function FactionWar({ stats, myAxis, gender }: { stats: Stats; myAxis: Axis; gender: Gender }) {
+  const all = tallyFactions(stats.season);
+  if (!all) return null; // 이번 달 표본 30명 미만
+  const mine = tallyFactions(stats.season, gender);
+  const month = new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "long" });
+  const verdict =
+    myAxis === "balanced"
+      ? "균형파는 중립. 이긴 쪽에 붙으면 된다"
+      : all.leader === null
+        ? "지금은 동률. 한 명이 판을 바꾼다"
+        : all.leader === myAxis
+          ? `내 진영(${FACTION_NAME[myAxis]})이 이기고 있다`
+          : `내 진영(${FACTION_NAME[myAxis]})이 밀리고 있다. 친구를 데려오자`;
+
+  return (
+    <div className="mt-8">
+      <h2 className="text-xl font-bold mb-1">{month} 시즌 진영전</h2>
+      <p className="text-sm text-[#8A8690] mb-4">이번 달 참여자 {all.total}명 · 매달 1일 초기화</p>
+      <div className="flex h-8 rounded-full overflow-hidden text-xs font-bold text-white" role="img"
+        aria-label={`생존파 ${all.survival}%, 균형파 ${all.balanced}%, 번식파 ${all.reproduction}%`}>
+        <div className="bg-[#3D4D7A] flex items-center pl-3" style={{ width: `${all.survival}%` }}>{all.survival}%</div>
+        <div className="bg-[#B87830]" style={{ width: `${all.balanced}%` }} />
+        <div className="bg-[#FF2A1B] flex items-center justify-end pr-3" style={{ width: `${all.reproduction}%` }}>{all.reproduction}%</div>
+      </div>
+      <div className="flex justify-between text-sm mt-1 text-[#8A8690]">
+        <span>🛡️ 생존파</span>
+        <span>균형파 {all.balanced}%</span>
+        <span>번식파 💘</span>
+      </div>
+      <p className="text-center font-bold mt-4">{verdict}</p>
+      {mine && (
+        <p className="text-center text-sm text-[#8A8690] mt-1">
+          {gender === "male" ? "남자" : "여자"}만 보면 생존파 {mine.survival}% vs 번식파 {mine.reproduction}%
+        </p>
+      )}
+    </div>
+  );
+}
 
 // Stats distribution bar chart component
 function StatsSection({
@@ -874,6 +917,7 @@ function ResultContent() {
           {stats && (
             <StatsSection stats={stats} myTypeKey={resultTypeKey} />
           )}
+          {stats && <FactionWar stats={stats} myAxis={result.dominantAxis} gender={gender!} />}
 
           {/* Watermark (for image export) */}
           <div className="text-center text-[#B5A48A] text-sm mt-6">
