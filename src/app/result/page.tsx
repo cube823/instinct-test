@@ -9,7 +9,7 @@ import type { TestResult } from "@/lib/scoring";
 import { getFitness, topPercent } from "@/lib/fitness";
 import { checkReality } from "@/lib/reality";
 import { tallyFactions, type Axis } from "@/lib/faction";
-import { pickEra, rollEra } from "@/lib/era";
+import { pickEra, rollEra, type Era } from "@/lib/era";
 import { ShareCertificate, CERT_PIXEL_RATIO } from "@/components/ShareCertificate";
 import type { CertFormat } from "@/components/ShareCertificate";
 import type { Scores } from "@/lib/scoring";
@@ -224,8 +224,7 @@ function StatsSection({
 }
 
 // Era gacha: drop my instincts into a random era
-function EraGacha({ scores }: { scores: Scores }) {
-  const [era, setEra] = useState(() => pickEra());
+function EraGacha({ scores, era, onReroll }: { scores: Scores; era: Era; onReroll: () => void }) {
   const { survivalPct, kids, outcome, line } = rollEra(scores, era);
   const outcomeColor =
     outcome === "dead" ? "text-[#8A8690]" : outcome === "alone" ? "text-[#3D4D7A]" : "text-[#FF2A1B]";
@@ -259,7 +258,7 @@ function EraGacha({ scores }: { scores: Scores }) {
         </motion.div>
       </AnimatePresence>
       <button
-        onClick={() => setEra((prev) => pickEra(prev.id))}
+        onClick={onReroll}
         className="w-full border-2 border-[#2C2C35] text-[#2C2C35] font-bold py-3 rounded-full transition-all active:scale-[0.98] hover:bg-[#2C2C35] hover:text-white"
       >
         다른 시대로 다시 돌리기
@@ -399,6 +398,7 @@ function ResultContent() {
   const [showGenderModal, setShowGenderModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [certFormat, setCertFormat] = useState<CertFormat>("feed");
+  const [era, setEra] = useState(() => pickEra());
   const [hideScores, setHideScores] = useState(false);
   const certRef = useRef<HTMLDivElement>(null);
   const [resultId, setResultId] = useState<string | null>(null);
@@ -562,6 +562,12 @@ function ResultContent() {
     return window.location.origin;
   }, [resultId]);
 
+  const shareSummary = useCallback(() => {
+    if (!result) return "";
+    const { survivalPct, kids } = rollEra(result.scores, era);
+    return `생존 ${result.scores.survival}점 / 번식 ${result.scores.reproduction}점 · 진화 적합도 ${getFitness(result.scores).tier}\n${era.emoji} ${era.name}에선 생존 ${survivalPct}% · 자손 ${kids}명`;
+  }, [result, era]);
+
   const handleShare = useCallback(async () => {
     if (!result || !gender) return;
 
@@ -578,7 +584,7 @@ function ResultContent() {
       try {
         await navigator.share({
           title: `나의 본능 유형: ${typeName}`,
-          text: `생존 ${result.scores.survival}점 / 번식 ${result.scores.reproduction}점 · 진화 적합도 ${getFitness(result.scores).tier}`,
+          text: shareSummary(),
           url: shareUrl,
         });
         return;
@@ -588,12 +594,12 @@ function ResultContent() {
     }
 
     // Fallback: clipboard
-    const shareText = `나의 본능 유형은 ${typeName}! 🧬\n생존 ${result.scores.survival}점 / 번식 ${result.scores.reproduction}점 · 진화 적합도 ${getFitness(result.scores).tier}\n${shareUrl}`;
+    const shareText = `나의 본능 유형은 ${typeName}! 🧬\n${shareSummary()}\n${shareUrl}`;
     navigator.clipboard.writeText(shareText).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
-  }, [result, gender, getShareUrl]);
+  }, [result, gender, getShareUrl, shareSummary]);
 
   const handleDownloadImage = async () => {
     if (!certRef.current || !result) return;
@@ -604,8 +610,22 @@ function ResultContent() {
         pixelRatio: CERT_PIXEL_RATIO,
       });
 
+      const fileName = `instinct-${getFitness(result.scores).tier}-${certFormat}.png`;
+      if (matchMedia("(pointer: coarse)").matches) {
+        const blob = await (await fetch(dataUrl)).blob();
+        const file = new File([blob], fileName, { type: "image/png" });
+        if (navigator.canShare?.({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file] });
+            return;
+          } catch (e) {
+            if ((e as Error).name === "AbortError") return; // 사용자가 닫음
+            // NotAllowedError 등(이미지 생성이 길어 사용자 동작이 만료) → 다운로드로
+          }
+        }
+      }
       const link = document.createElement("a");
-      link.download = `instinct-${getFitness(result.scores).tier}-${certFormat}.png`;
+      link.download = fileName;
       link.href = dataUrl;
       link.click();
     } catch (error) {
@@ -629,7 +649,7 @@ function ResultContent() {
       objectType: "feed",
       content: {
         title: `나의 본능 유형: ${typeName}`,
-        description: `생존 ${result.scores.survival}점 / 번식 ${result.scores.reproduction}점 · 진화 적합도 ${getFitness(result.scores).tier}`,
+        description: shareSummary(),
         imageUrl: ogImageUrl,
         link: {
           mobileWebUrl: shareUrl,
@@ -977,7 +997,7 @@ function ResultContent() {
           </div>
         </div>
 
-        <EraGacha scores={result.scores} />
+        <EraGacha scores={result.scores} era={era} onReroll={() => setEra((prev) => pickEra(prev.id))} />
         <RealityCheck survival={result.scores.survival} typeName={typeName} />
 
         {/* Off-screen certificate for image export (wrapper is offset so the captured node has no position) */}
