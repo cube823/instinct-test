@@ -26,6 +26,7 @@ export interface Stats {
   total: number;
   distribution: Record<string, number>;
   scorePairs?: [survival: number, reproduction: number, count: number][];
+  season?: [axis: string, gender: string, count: number][]; // 이번 달 진영전
 }
 
 export async function saveResult(
