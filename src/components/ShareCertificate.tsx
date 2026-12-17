@@ -36,7 +36,8 @@ export const ShareCertificate = forwardRef<HTMLDivElement, Props>(function Share
     <div
       ref={ref}
       style={{ width, height }}
-      className="bg-[#F5F0E8] text-[#2C2C35] flex flex-col items-center justify-between px-7 py-8 text-center"
+      // 스토리는 위아래 약 15%가 인스타 UI에 가려져 내용을 가운데로 모은다
+      className={`bg-[#F5F0E8] text-[#2C2C35] flex flex-col items-center px-7 text-center ${story ? "justify-center gap-7" : "justify-between py-8"}`}
     >
       <p className="text-xs font-semibold tracking-[0.2em] text-[#B5A48A]">본능 테스트 인증서</p>
 
