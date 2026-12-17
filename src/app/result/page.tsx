@@ -7,6 +7,7 @@ import { toPng } from "html-to-image";
 import { getResult } from "@/lib/scoring";
 import type { TestResult } from "@/lib/scoring";
 import { getFitness, topPercent } from "@/lib/fitness";
+import { checkReality } from "@/lib/reality";
 import { tallyFactions, type Axis } from "@/lib/faction";
 import { pickEra, rollEra } from "@/lib/era";
 import { ShareCertificate, CERT_PIXEL_RATIO } from "@/components/ShareCertificate";
@@ -263,6 +264,57 @@ function EraGacha({ scores }: { scores: Scores }) {
       >
         다른 시대로 다시 돌리기
       </button>
+    </div>
+  );
+}
+
+// 말과 현실의 차이: 비상금 ÷ 월 지출. 금액은 서버로 보내지 않는다.
+function RealityCheck({ survival, typeName }: { survival: number; typeName: string }) {
+  const [savings, setSavings] = useState("");
+  const [monthly, setMonthly] = useState("");
+  const reality = savings && monthly ? checkReality(survival, Number(savings), Number(monthly)) : null;
+  const months = (n: number) => (n >= 120 ? "10년 넘게" : n < 1 ? "1달 미만" : `${n}개월`);
+  const verdict = !reality
+    ? null
+    : reality.gap === "under"
+      ? `${typeName}인데 실제로 버티는 기간은 ${months(reality.real)}`
+      : reality.gap === "over"
+        ? "본능보다 통장이 더 생존형이다"
+        : "말과 현실이 일치한다. 본능대로 산다";
+  const input = "w-full border border-[#E8E4DC] rounded-xl px-4 py-3 text-right focus:outline-none focus:ring-2 focus:ring-[#3D4D7A]/40";
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm p-6 mb-6">
+      <h2 className="text-xl font-bold mb-1 text-center">말과 현실의 차이</h2>
+      <p className="text-sm text-[#8A8690] mb-5 text-center">월급이 끊기면 진짜 몇 달 버틸까?</p>
+      <div className="grid grid-cols-2 gap-3 mb-2">
+        <label className="text-sm text-[#8A8690]">
+          비상금 (만원)
+          <input className={input} inputMode="numeric" placeholder="300" value={savings}
+            onChange={(e) => setSavings(e.target.value.replace(/\D/g, ""))} />
+        </label>
+        <label className="text-sm text-[#8A8690]">
+          월 지출 (만원)
+          <input className={input} inputMode="numeric" placeholder="150" value={monthly}
+            onChange={(e) => setMonthly(e.target.value.replace(/\D/g, ""))} />
+        </label>
+      </div>
+      <p className="text-xs text-[#B5A48A] text-center mb-4">입력한 금액은 저장하지 않아요</p>
+      {reality && (
+        <div className="bg-[#F5F0E8] rounded-xl p-5 text-center" aria-live="polite">
+          <div className="flex justify-center gap-6 mb-3">
+            <div>
+              <p className="text-xs text-[#8A8690]">본능이 말하는 버팀</p>
+              <p className="text-2xl font-bold text-[#3D4D7A]">{months(reality.claimed)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-[#8A8690]">통장이 말하는 버팀</p>
+              <p className="text-2xl font-bold text-[#FF2A1B]">{months(reality.real)}</p>
+            </div>
+          </div>
+          <p className="font-semibold">{verdict}</p>
+        </div>
+      )}
     </div>
   );
 }
@@ -926,6 +978,7 @@ function ResultContent() {
         </div>
 
         <EraGacha scores={result.scores} />
+        <RealityCheck survival={result.scores.survival} typeName={typeName} />
 
         {/* Off-screen certificate for image export (wrapper is offset so the captured node has no position) */}
         <div aria-hidden className="fixed -left-[10000px] top-0">
