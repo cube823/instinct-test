@@ -79,7 +79,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   const typeName = typeInfo[gender] || typeInfo.male;
   const ogTitle = `나의 본능 유형: ${typeName}`;
   const ogDescription = `${typeInfo.subtitle} | 생존 ${resultData.survival_score}점 / 번식 ${resultData.reproduction_score}점`;
-  const ogImage = `${url.origin}/og/${resultData.result_type}-${resultData.gender}.png`;
+  const ogImage = `${url.origin}/og/${resultData.result_type}-${resultData.gender}.jpg`;
   const ogUrl = `${url.origin}/result?id=${resultId}`;
 
   // Get the static HTML from Next.js

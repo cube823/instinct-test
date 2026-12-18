@@ -185,8 +185,21 @@ function HomeContent() {
           </motion.div>
         )}
 
-        {/* Title */}
-        <div className="text-center mb-8">
+        {/* Hero: 사진 위쪽 빈 공간에 제목을 얹는다 */}
+        <motion.div
+          className="relative -mx-4 sm:mx-0 mb-8 aspect-square sm:aspect-video overflow-hidden sm:rounded-3xl"
+          variants={itemVariants}
+        >
+          <picture>
+            <source media="(min-width: 640px)" srcSet="/img/hero-wide.webp" />
+            <img
+              src="/img/hero-tall.webp"
+              alt="남색 밧줄과 붉은 실이 꼬여 만든 DNA 이중나선"
+              className="absolute inset-0 h-full w-full object-cover"
+              fetchPriority="high"
+            />
+          </picture>
+        <div className="relative text-center pt-8 pb-16 bg-gradient-to-b from-[#F5F0E8]/80 to-transparent">
           <motion.h1
             className="text-4xl font-bold mb-2 text-foreground tracking-tight"
             variants={itemVariants}
@@ -203,6 +216,7 @@ function HomeContent() {
             나는 생존형? 번식형?
           </motion.p>
         </div>
+        </motion.div>
 
         {/* Description */}
         <motion.div
