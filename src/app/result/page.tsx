@@ -242,7 +242,8 @@ function EraGacha({ scores, era, onReroll }: { scores: Scores; era: Era; onRerol
           transition={{ duration: 0.35 }}
           className="bg-[#F5F0E8] rounded-xl p-5 mb-4"
         >
-          <p className="text-4xl mb-2" aria-hidden>{era.emoji}</p>
+          {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
+          <img src={`/img/era/${era.id}.webp`} alt="" className="mx-auto mb-3 h-40 w-40 rounded-lg object-cover" />
           <p className="font-bold text-lg mb-3">{era.name}</p>
           <div className="flex justify-center gap-6 mb-3">
             <div>
@@ -643,7 +644,7 @@ function ResultContent() {
     const resultType = resultTypes[resultTypeKey];
     const typeName = resultType.label(gender);
     const shareUrl = getShareUrl();
-    const ogImageUrl = `${window.location.origin}/og/${resultTypeKey}-${gender}.png`;
+    const ogImageUrl = `${window.location.origin}/og/${resultTypeKey}-${gender}.jpg`;
 
     window.Kakao.Share.sendDefault({
       objectType: "feed",
@@ -808,8 +809,14 @@ function ResultContent() {
 
         {/* Result card (for image generation) */}
         <div
-          className="bg-white rounded-2xl shadow-sm p-8 mb-6"
+          className="bg-white rounded-2xl shadow-sm p-8 mb-6 overflow-hidden"
         >
+          {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
+          <img
+            src={`/img/type/${resultTypeKey}.webp`}
+            alt=""
+            className="-mx-8 -mt-8 mb-6 w-[calc(100%+4rem)] max-w-none aspect-[4/3] object-cover object-bottom"
+          />
           {/* Type header */}
           <motion.div
             initial={{ opacity: 0, scale: 0 }}
