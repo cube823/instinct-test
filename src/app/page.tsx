@@ -1,360 +1,155 @@
-"use client";
-
-import { useState, useEffect, useRef, Suspense } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
-import { getStats, getResult as apiGetResult } from "@/lib/api";
-import type { Stats } from "@/lib/api";
+import { Noto_Sans_KR } from "next/font/google";
+import { questions } from "@/data/questions";
+import { ChallengeBanner, ParticipantCount } from "@/components/LandingClient";
 
-// Animation variants
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.15,
-      delayChildren: 0.1,
-    },
-  },
-};
+const noto = Noto_Sans_KR({ weight: ["200", "300", "500", "700", "900"], subsets: ["latin"], display: "swap" });
 
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.5, ease: "easeOut" as const },
-  },
-};
+const TYPES = [
+  ["crazySurvival", "미친생존"],
+  ["realSurvival", "찐생존"],
+  ["balanced", "균형형"],
+  ["half", "반반형"],
+  ["realReproduction", "찐번식"],
+  ["crazyReproduction", "미친번식"],
+] as const;
 
-const cardVariants = {
-  hidden: (direction: number) => ({
-    opacity: 0,
-    x: direction * 50,
-  }),
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: {
-      duration: 0.6,
-      ease: "easeOut" as const,
-    },
-  },
-};
+const ERAS = [
+  ["iceAge", "빙하기"],
+  ["joseon", "조선시대"],
+  ["zombie", "좀비 아포칼립스"],
+  ["ai2035", "AI가 일자리를 대체한 2035년"],
+] as const;
 
-const buttonVariants = {
-  hidden: { opacity: 0, scale: 0.8 },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    transition: {
-      duration: 0.5,
-      ease: "easeOut" as const,
-    },
-  },
-};
-
-const TYPE_NAME_MAP: Record<string, string> = {
-  crazySurvival: "미친생존",
-  realSurvival: "찐생존",
-  crazyReproduction: "미친번식",
-  realReproduction: "찐번식",
-  half: "반반형",
-  balanced: "균형형",
-};
-
-// Animated count hook with easeOutCubic
-function useAnimatedCount(target: number, duration = 1500) {
-  const [count, setCount] = useState(0);
-  const startTimeRef = useRef<number | null>(null);
-  const rafRef = useRef<number>(0);
-
-  useEffect(() => {
-    if (target <= 0) return;
-
-    const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
-
-    const animate = (timestamp: number) => {
-      if (!startTimeRef.current) startTimeRef.current = timestamp;
-      const elapsed = timestamp - startTimeRef.current;
-      const progress = Math.min(elapsed / duration, 1);
-      const easedProgress = easeOutCubic(progress);
-
-      setCount(Math.round(easedProgress * target));
-
-      if (progress < 1) {
-        rafRef.current = requestAnimationFrame(animate);
-      }
-    };
-
-    startTimeRef.current = null;
-    rafRef.current = requestAnimationFrame(animate);
-
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  }, [target, duration]);
-
-  return count;
-}
-
-// Get most popular type from distribution
-function getPopularType(distribution: Record<string, number>): string | null {
-  let maxKey: string | null = null;
-  let maxVal = 0;
-  for (const [key, val] of Object.entries(distribution)) {
-    if (val > maxVal) {
-      maxVal = val;
-      maxKey = key;
-    }
-  }
-  return maxKey;
-}
-
-function HomeContent() {
-  const searchParams = useSearchParams();
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [challengerName, setChallengerName] = useState<string | null>(null);
-
-  useEffect(() => {
-    getStats().then((data) => {
-      if (data) setStats(data);
-    });
-  }, []);
-
-  // Handle challenge parameter
-  useEffect(() => {
-    const challengeId = searchParams.get("challenge");
-    if (challengeId) {
-      sessionStorage.setItem("challenge-opponent", challengeId);
-      // Fetch challenger's result to show name
-      apiGetResult(challengeId).then((data) => {
-        if (data) {
-          const typeInfo = TYPE_NAME_MAP[data.result_type];
-          if (typeInfo) {
-            const genderSuffix = data.gender === "male" ? "남" : "녀";
-            setChallengerName(`${typeInfo}${genderSuffix}`);
-          }
-        }
-      });
-    }
-
-    // Handle ref parameter
-    const refId = searchParams.get("ref");
-    if (refId) {
-      sessionStorage.setItem("instinct-ref", refId);
-    }
-  }, [searchParams]);
-
-  const participantCount = stats?.total ?? 0;
-  const animatedCount = useAnimatedCount(participantCount);
-  const formattedCount = animatedCount.toLocaleString();
-
-  const popularTypeKey = stats?.distribution
-    ? getPopularType(stats.distribution)
-    : null;
-  const popularTypeName = popularTypeKey
-    ? TYPE_NAME_MAP[popularTypeKey]
-    : null;
-
-  return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden">
-      {/* Background gradient */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#3D4D7A]/5 via-transparent to-[#FF2A1B]/5 pointer-events-none" />
-
-      <motion.main
-        className="max-w-lg w-full mx-auto relative z-10"
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
-      >
-        {/* Challenge banner */}
-        {challengerName && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-gradient-to-r from-[#3D4D7A] to-[#FF2A1B] text-white rounded-2xl p-4 mb-6 text-center"
-          >
-            <p className="font-bold text-lg">
-              {challengerName}이 도전장을 보냈어요!
-            </p>
-            <p className="text-white/80 text-sm mt-1">
-              테스트를 완료하면 결과를 비교할 수 있어요
-            </p>
-          </motion.div>
-        )}
-
-        {/* Hero: 사진 위쪽 빈 공간에 제목을 얹는다 */}
-        <motion.div
-          className="relative -mx-4 sm:mx-0 mb-8 aspect-square sm:aspect-video overflow-hidden sm:rounded-3xl"
-          variants={itemVariants}
-        >
-          <picture>
-            <source media="(min-width: 640px)" srcSet="/img/hero-wide.webp" />
-            <img
-              src="/img/hero-tall.webp"
-              alt="남색 밧줄과 붉은 실이 꼬여 만든 DNA 이중나선"
-              className="absolute inset-0 h-full w-full object-cover"
-              fetchPriority="high"
-            />
-          </picture>
-        <div className="relative text-center pt-8 pb-16 bg-gradient-to-b from-[#F5F0E8]/80 to-transparent">
-          <motion.h1
-            className="text-4xl font-bold mb-2 text-foreground tracking-tight"
-            variants={itemVariants}
-          >
-            <span className="bg-gradient-to-r from-[#3D4D7A] via-[#7B6BAE] to-[#FF2A1B] bg-clip-text text-transparent">
-              본능
-            </span>{" "}
-            테스트
-          </motion.h1>
-          <motion.p
-            className="text-xl text-foreground/80 font-medium"
-            variants={itemVariants}
-          >
-            나는 생존형? 번식형?
-          </motion.p>
-        </div>
-        </motion.div>
-
-        {/* Description */}
-        <motion.div
-          className="bg-[#F5F0E8] rounded-2xl p-6 mb-6 border border-[#E8E4DC]"
-          variants={itemVariants}
-        >
-          <p className="text-base text-foreground/70 leading-relaxed mb-4">
-            인간의 두 가지 근본 욕구 —{" "}
-            <span className="font-semibold text-[#3D4D7A]">생존 본능</span>과{" "}
-            <span className="font-semibold text-[#FF2A1B]">번식 본능</span>.
-            20개 질문으로 당신의 본능 유형을 알아보세요.
-          </p>
-
-          <div className="flex items-center justify-center gap-4 text-sm text-foreground/60">
-            <span>약 3분 소요</span>
-            <span className="text-foreground/30">·</span>
-            <span>20문항</span>
-          </div>
-        </motion.div>
-
-        {/* Two axis preview */}
-        <div className="grid grid-cols-2 gap-3 mb-6">
-          <motion.div
-            className="bg-[#3D4D7A]/8 border-2 border-[#3D4D7A]/20 rounded-xl p-4 text-center cursor-default"
-            custom={-1}
-            variants={cardVariants}
-            whileHover={{ y: -2 }}
-          >
-            <div className="text-2xl mb-2">🛡️</div>
-            <div className="font-semibold text-[#3D4D7A] text-sm">
-              생존 본능
-            </div>
-            <div className="text-xs text-[#3D4D7A]/60 mt-1">
-              안정 · 자원 · 방어
-            </div>
-          </motion.div>
-          <motion.div
-            className="bg-[#FF2A1B]/8 border-2 border-[#FF2A1B]/20 rounded-xl p-4 text-center cursor-default"
-            custom={1}
-            variants={cardVariants}
-            whileHover={{ y: -2 }}
-          >
-            <div className="text-2xl mb-2">💘</div>
-            <div className="font-semibold text-[#FF2A1B] text-sm">
-              번식 본능
-            </div>
-            <div className="text-xs text-[#FF2A1B]/60 mt-1">
-              매력 · 관계 · 확장
-            </div>
-          </motion.div>
-        </div>
-
-        {/* CTA button */}
-        <motion.div variants={buttonVariants}>
-          <Link
-            href="/test"
-            className="block w-full bg-[#B87830] hover:bg-[#C25A28] text-white font-bold text-lg py-4 px-6 rounded-full text-center shadow-md hover:shadow-lg hover:scale-[1.02] transition-all duration-200 active:scale-[0.98]"
-          >
-            {challengerName ? "도전 받기" : "테스트 시작하기"}
-          </Link>
-        </motion.div>
-
-        {/* Social proof */}
-        <motion.div
-          className="text-center mt-4 space-y-1"
-          variants={itemVariants}
-        >
-          <p className="text-sm text-foreground/60 font-medium">
-            지금까지{" "}
-            <span className="text-[#B87830] font-bold">
-              {formattedCount}명
-            </span>
-            이 참여했어요
-          </p>
-          {popularTypeName && (
-            <p className="text-xs text-foreground/50">
-              지금 가장 많은 유형:{" "}
-              <span className="font-semibold text-[#B87830]">
-                {popularTypeName}
-              </span>
-            </p>
-          )}
-        </motion.div>
-
-        {/* Result type preview */}
-        <motion.div
-          className="mt-8 pt-6 border-t border-foreground/10"
-          variants={itemVariants}
-        >
-          <p className="text-center text-sm text-foreground/60 mb-3">
-            어떤 유형이 나올까?
-          </p>
-          <div className="flex flex-wrap justify-center gap-2">
-            {[
-              "미친생존남",
-              "찐번식녀",
-              "생존주의자",
-              "사랑꾼",
-              "균형잡힌놈",
-              "헷갈리는녀석",
-            ].map((type, index) => (
-              <motion.span
-                key={type}
-                className="px-3 py-1 bg-[#F5F0E8] text-[#2C2C35]/70 text-xs font-medium rounded-full border border-[#E8E4DC]"
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 1 + index * 0.1 }}
-              >
-                {type}
-              </motion.span>
-            ))}
-          </div>
-        </motion.div>
-
-        {/* Footer text */}
-        <motion.p
-          className="text-center text-sm text-foreground/50 mt-6"
-          variants={itemVariants}
-        >
-          결과를 친구와 공유해보세요!
-        </motion.p>
-      </motion.main>
-    </div>
-  );
-}
+const CTA = "inline-flex items-center justify-center rounded-[14px] bg-[#EDEEF2] font-bold text-[#06070B] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
 
 export default function Home() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center">
-          <div className="text-center">
-            <p className="text-[#8A8690]">로딩 중...</p>
+    <div className={`${noto.className} min-h-screen overflow-hidden bg-[#06070B] text-[#EDEEF2] [word-break:keep-all]`}>
+      <Suspense fallback={null}>
+        <ChallengeBanner />
+      </Suspense>
+
+      {/* 첫 화면: 빛줄기 + 외곽선 글자 + 아치 액자 */}
+      <section className="relative h-[760px] overflow-hidden md:h-[980px]">
+        <div aria-hidden className="absolute -inset-[200px] flex rotate-[-28deg] justify-center gap-10 blur-[24px] md:-inset-[260px] md:gap-[90px] md:blur-[34px]">
+          <div className="w-20 bg-gradient-to-b from-transparent via-[#3A55C9] to-transparent md:w-[170px]" />
+          <div className="w-[100px] bg-gradient-to-b from-transparent via-[#FF2A1B] to-transparent md:w-[220px]" />
+          <div className="w-[70px] bg-gradient-to-b from-transparent via-[#3A55C9] to-transparent md:w-[140px]" />
+          <div className="hidden bg-gradient-to-b from-transparent via-[#FF2A1B] to-transparent md:block md:w-[200px]" />
+        </div>
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_42%,rgba(6,7,11,0),rgba(6,7,11,.9))] md:bg-[radial-gradient(ellipse_60%_55%_at_50%_50%,rgba(6,7,11,0),rgba(6,7,11,.9))]" />
+
+        <header className="absolute inset-x-3 top-3 z-[3] flex items-center justify-between rounded-[14px] border border-white/12 bg-[#0A0B10]/55 py-1.5 pl-4 pr-1.5 md:inset-x-auto md:left-1/2 md:top-6 md:w-[min(1280px,calc(100%-48px))] md:-translate-x-1/2 md:rounded-[18px] md:py-2.5 md:pl-6 md:pr-3">
+          <span className="text-[15px] font-black tracking-[-0.02em] md:text-[17px]">본능 테스트</span>
+          <nav className="hidden gap-7 text-sm md:flex">
+            <a href="#types" className="text-[#A3A6B1] hover:text-white">유형</a>
+            <a href="#result" className="text-[#A3A6B1] hover:text-white">결과</a>
+          </nav>
+          <Link href="/test" className={`${CTA} min-h-11 rounded-[10px] px-4 text-sm md:rounded-xl md:px-5`}>검사 시작</Link>
+        </header>
+
+        <div aria-hidden className="absolute inset-x-0 top-[250px] z-[1] flex flex-col items-center text-[128px] font-black leading-[0.95] tracking-[-0.07em] md:top-[330px] md:flex-row md:justify-between md:px-10 md:text-[clamp(160px,21vw,300px)] md:leading-none">
+          <span className="text-transparent [-webkit-text-stroke:1.5px_#6E86F0] md:[-webkit-text-stroke:2px_#6E86F0]">생존</span>
+          <span className="text-transparent [-webkit-text-stroke:1.5px_#FF5A4C] md:[-webkit-text-stroke:2px_#FF5A4C]">번식</span>
+        </div>
+
+        <figure className="landing-reveal absolute left-1/2 top-[92px] z-[2] m-0 -ml-[110px] w-[220px] overflow-hidden rounded-[110px_110px_18px_18px] shadow-[0_0_0_1px_rgba(255,255,255,.15),0_30px_80px_rgba(255,42,27,.35),0_-16px_80px_rgba(58,85,201,.35)] md:top-[150px] md:-ml-[190px] md:w-[380px] md:rounded-[190px_190px_24px_24px] md:shadow-[0_0_0_1px_rgba(255,255,255,.15),0_40px_120px_rgba(255,42,27,.35),0_-20px_120px_rgba(58,85,201,.35)]">
+          <img
+            src="/img/hero-tall.webp"
+            alt="남색 밧줄과 붉은 실이 꼬여 만든 DNA 이중나선"
+            fetchPriority="high"
+            className="block h-[330px] w-full object-cover object-[center_35%] md:h-[560px]"
+          />
+        </figure>
+
+        <div className="absolute inset-x-6 top-[530px] z-[3] text-center md:inset-x-0 md:top-[750px] md:px-6">
+          <h1 className="text-[34px] font-black leading-[1.25] tracking-[-0.04em] md:text-[64px] md:leading-[1.15] md:tracking-[-0.045em]">
+            두 본능 중 무엇이<br className="md:hidden" /> 당신을 움직이나요
+          </h1>
+          <div className="mt-6 flex flex-col items-center gap-3 md:mt-7 md:flex-row md:justify-center md:gap-3.5">
+            <Link href="/test" className={`${CTA} min-h-14 w-full text-[17px] md:w-auto md:px-8`}>검사 시작하기</Link>
+            <div>
+              <p className="text-[13px] text-[#8A8D98] md:text-sm">20문항, 약 3분, 가입 없이</p>
+              <ParticipantCount />
+            </div>
           </div>
         </div>
-      }
-    >
-      <HomeContent />
-    </Suspense>
+      </section>
+
+      {/* 실제 문항이 흐르는 띠 */}
+      <div aria-hidden className="overflow-hidden border-y border-white/10 py-4 md:py-[22px]">
+        <div className="landing-ticker flex w-max gap-9 whitespace-nowrap text-[15px] font-light text-[#C9CBD3] md:gap-14 md:text-xl">
+          {[...questions, ...questions].map((q, i) => (
+            <span key={i} className="inline-flex items-center gap-3.5">
+              <span className={`size-2 rounded-full ${q.axis === "survival" ? "bg-[#6E86F0]" : "bg-[#FF5A4C]"}`} />
+              {q.text}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <section className="mx-auto flex max-w-[1328px] flex-wrap items-end gap-6 px-6 pb-12 pt-[72px] md:gap-12 md:px-12 md:pb-[120px] md:pt-40">
+        <h2 className="flex-[1_1_640px] text-[64px] font-extralight leading-[1.02] tracking-[-0.07em] md:text-[clamp(96px,10.5vw,150px)] md:leading-none">
+          살아남거나<br />
+          <span className="text-[#FF5A4C]">남기거나</span><br />
+          <span className="text-[#7E828E]">둘 다</span>
+        </h2>
+        <p className="flex-[0_1_340px] text-[15px] leading-[1.8] text-[#A3A6B1] md:text-[17px]">
+          생존 쪽 두 유형, 번식 쪽 두 유형, 그리고 그 사이의 두 유형. 당신의 결과는 이 여섯 가지 중 하나예요.
+        </p>
+      </section>
+
+      <section id="types" className="grid grid-cols-2 gap-0.5 md:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
+        {TYPES.map(([key, name]) => (
+          <figure key={key} className="relative m-0">
+            <img src={`/img/type/${key}.webp`} alt="" loading="lazy" className="block aspect-[3/4] w-full object-cover" />
+            <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-transparent to-[#06070B]/75 px-3.5 pb-3 pt-7 text-base font-bold md:px-5 md:pb-[18px] md:pt-10 md:text-xl">
+              {name}
+            </figcaption>
+          </figure>
+        ))}
+      </section>
+
+      {/* 결과 화면 미리보기 */}
+      <section id="result" className="mx-auto max-w-[1200px] px-4 pb-20 pt-24 md:px-6 md:pb-[120px] md:pt-40">
+        <h2 className="mb-10 text-center text-2xl font-bold leading-[1.3] tracking-[-0.03em] md:mb-14 md:text-[44px]">
+          답하면, 한 장의 결과가 나와요<br />
+          <span className="text-[#7E828E]">점수, 등급, 다른 시대의 나까지</span>
+        </h2>
+        <div className="flex flex-wrap justify-center gap-6 rounded-3xl border border-[#262833] bg-gradient-to-b from-[#12131A] to-[#0A0B10] p-4 shadow-[0_0_160px_rgba(58,85,201,.18)] md:gap-10 md:p-14">
+          <div className="flex-[0_1_360px] overflow-hidden rounded-2xl bg-[#F5F0E8] text-[#1E2235]">
+            <img src="/img/type/half.webp" alt="" loading="lazy" className="block aspect-[4/3] w-full object-cover object-bottom" />
+            <div className="flex flex-col gap-3 px-6 pb-6 pt-5">
+              <div className="text-[26px] font-black text-[#C2410C]">반반형 남</div>
+              <div className="flex h-[26px] overflow-hidden rounded-full text-xs font-bold text-white">
+                <div className="flex w-[46%] items-center justify-center bg-[#3D4D7A]">46%</div>
+                <div className="flex flex-1 items-center justify-center bg-[#E4271A]">54%</div>
+              </div>
+              <div className="rounded-[10px] bg-[#2C2C35] p-3.5 text-center text-[#F5F0E8]">
+                <span className="text-3xl font-black">SS</span> <span className="text-sm text-[#B4B7C2]">진화 적합도 76점</span>
+              </div>
+            </div>
+          </div>
+          <div className="grid max-w-[520px] flex-[1_1_420px] grid-cols-2 content-center gap-3">
+            {ERAS.map(([key, name]) => (
+              <figure key={key} className="m-0 overflow-hidden rounded-[14px] border border-[#262833] bg-[#0E0F15]">
+                <img src={`/img/era/${key}.webp`} alt="" loading="lazy" className="block aspect-[16/10] w-full object-cover" />
+                <figcaption className="px-3.5 py-3 text-sm text-[#C9CBD3]">{name}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="relative overflow-hidden px-6 pb-24 pt-20 text-center md:pb-[180px] md:pt-[140px]">
+        <div aria-hidden className="absolute left-1/2 top-1/2 h-[300px] w-[900px] -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(ellipse_at_30%_50%,rgba(58,85,201,.45),transparent_60%),radial-gradient(ellipse_at_70%_50%,rgba(255,42,27,.4),transparent_60%)] blur-[40px]" />
+        <p className="relative text-[40px] font-black leading-[1.15] tracking-[-0.05em] md:text-[96px] md:leading-[1.05] md:tracking-[-0.06em]">
+          당신은<br className="md:hidden" /> 어느 쪽인가요
+        </p>
+        <Link href="/test" className={`${CTA} relative mt-7 min-h-14 w-full text-[17px] md:mt-10 md:min-h-[60px] md:w-auto md:px-9 md:text-lg`}>검사 시작하기</Link>
+      </section>
+    </div>
   );
 }

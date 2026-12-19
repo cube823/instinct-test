@@ -79,3 +79,12 @@ body {
 html {
   scroll-behavior: smooth;
 }
+
+/* 대문: 문항 띠, 첫 화면 액자 등장 */
+@keyframes landing-drift { to { transform: translateX(-50%); } }
+@keyframes landing-rise { from { opacity: 0; transform: translateY(40px) scale(.96); } }
+.landing-ticker { animation: landing-drift 90s linear infinite; }
+.landing-reveal { animation: landing-rise 1.2s cubic-bezier(.2,.7,.1,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .landing-ticker, .landing-reveal { animation: none; }
+}
