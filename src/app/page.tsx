@@ -31,17 +31,11 @@ export default function Home() {
         <ChallengeBanner />
       </Suspense>
 
-      {/* 첫 화면: 빛줄기 + 외곽선 글자 + 아치 액자 */}
+      {/* 첫 화면: 빛이 비치는 채운 글자 + 아치 액자 (채운 글자라 획 겹침이 안 보인다) */}
       <section className="relative h-[760px] overflow-hidden md:h-[980px]">
-        <div aria-hidden className="absolute -inset-[200px] flex rotate-[-28deg] justify-center gap-10 blur-[24px] md:-inset-[260px] md:gap-[90px] md:blur-[34px]">
-          <div className="w-20 bg-gradient-to-b from-transparent via-[#3A55C9] to-transparent md:w-[170px]" />
-          <div className="w-[100px] bg-gradient-to-b from-transparent via-[#FF2A1B] to-transparent md:w-[220px]" />
-          <div className="w-[70px] bg-gradient-to-b from-transparent via-[#3A55C9] to-transparent md:w-[140px]" />
-          <div className="hidden bg-gradient-to-b from-transparent via-[#FF2A1B] to-transparent md:block md:w-[200px]" />
-        </div>
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_42%,rgba(6,7,11,0),rgba(6,7,11,.9))] md:bg-[radial-gradient(ellipse_60%_55%_at_50%_50%,rgba(6,7,11,0),rgba(6,7,11,.9))]" />
+        <div aria-hidden className="absolute -right-40 -top-32 h-[900px] w-[640px] bg-[radial-gradient(ellipse_at_40%_40%,rgba(58,85,201,.55),transparent_55%),radial-gradient(ellipse_at_60%_70%,rgba(255,42,27,.5),transparent_55%)] blur-[50px] md:-right-[120px] md:-top-[200px] md:h-[1300px] md:w-[900px] md:blur-[60px]" />
 
-        <header className="absolute inset-x-3 top-3 z-[3] flex items-center justify-between rounded-[14px] border border-white/12 bg-[#0A0B10]/55 py-1.5 pl-4 pr-1.5 md:inset-x-auto md:left-1/2 md:top-6 md:w-[min(1280px,calc(100%-48px))] md:-translate-x-1/2 md:rounded-[18px] md:py-2.5 md:pl-6 md:pr-3">
+        <header className="absolute inset-x-3 top-3 z-[5] flex items-center justify-between rounded-[14px] border border-white/12 bg-[#0A0B10]/55 py-1.5 pl-4 pr-1.5 md:inset-x-auto md:left-1/2 md:top-6 md:w-[min(1280px,calc(100%-48px))] md:-translate-x-1/2 md:rounded-[18px] md:py-2.5 md:pl-6 md:pr-3">
           <span className="text-[15px] font-black tracking-[-0.02em] md:text-[17px]">본능 테스트</span>
           <nav className="hidden gap-7 text-sm md:flex">
             <a href="#types" className="text-[#A3A6B1] hover:text-white">유형</a>
@@ -50,27 +44,27 @@ export default function Home() {
           <Link href="/test" className={`${CTA} min-h-11 rounded-[10px] px-4 text-sm md:rounded-xl md:px-5`}>검사 시작</Link>
         </header>
 
-        <div aria-hidden className="absolute inset-x-0 top-[250px] z-[1] flex flex-col items-center text-[128px] font-black leading-[0.95] tracking-[-0.07em] md:top-[330px] md:flex-row md:justify-between md:px-10 md:text-[clamp(160px,21vw,300px)] md:leading-none">
-          <span className="text-transparent [-webkit-text-stroke:1.5px_#6E86F0] md:[-webkit-text-stroke:2px_#6E86F0]">생존</span>
-          <span className="text-transparent [-webkit-text-stroke:1.5px_#FF5A4C] md:[-webkit-text-stroke:2px_#FF5A4C]">번식</span>
+        <div aria-hidden className="absolute left-6 top-[88px] z-[2] text-[124px] font-black leading-[0.92] tracking-[-0.075em] md:left-16 md:top-[120px] md:text-[clamp(160px,16.7vw,240px)]">
+          <div className="bg-[linear-gradient(100deg,#1B2350_0%,#3A55C9_35%,#9FB2FF_50%,#3A55C9_65%,#1B2350_100%)] bg-clip-text text-transparent">생존</div>
+          <div className="bg-[linear-gradient(100deg,#4A0E09_0%,#FF2A1B_35%,#FFB3A8_50%,#FF2A1B_65%,#4A0E09_100%)] bg-clip-text text-transparent">번식</div>
         </div>
 
-        <figure className="landing-reveal absolute left-1/2 top-[92px] z-[2] m-0 -ml-[110px] w-[220px] overflow-hidden rounded-[110px_110px_18px_18px] shadow-[0_0_0_1px_rgba(255,255,255,.15),0_30px_80px_rgba(255,42,27,.35),0_-16px_80px_rgba(58,85,201,.35)] md:top-[150px] md:-ml-[190px] md:w-[380px] md:rounded-[190px_190px_24px_24px] md:shadow-[0_0_0_1px_rgba(255,255,255,.15),0_40px_120px_rgba(255,42,27,.35),0_-20px_120px_rgba(58,85,201,.35)]">
+        <figure className="landing-reveal absolute right-5 top-[250px] z-[3] m-0 w-[170px] overflow-hidden rounded-[85px_85px_16px_16px] shadow-[0_0_0_1px_rgba(255,255,255,.15),0_30px_80px_rgba(255,42,27,.35),0_-16px_80px_rgba(58,85,201,.4)] md:right-[clamp(40px,8vw,120px)] md:top-[150px] md:w-[clamp(300px,29vw,420px)] md:rounded-[210px_210px_24px_24px] md:shadow-[0_0_0_1px_rgba(255,255,255,.15),0_40px_140px_rgba(255,42,27,.35),0_-20px_140px_rgba(58,85,201,.4)]">
           <img
             src="/img/hero-tall.webp"
             alt="남색 밧줄과 붉은 실이 꼬여 만든 DNA 이중나선"
             fetchPriority="high"
-            className="block h-[330px] w-full object-cover object-[center_35%] md:h-[560px]"
+            className="block aspect-[2/3] w-full object-cover object-[center_35%] md:aspect-[7/10]"
           />
         </figure>
 
-        <div className="absolute inset-x-6 top-[530px] z-[3] text-center md:inset-x-0 md:top-[750px] md:px-6">
-          <h1 className="text-[34px] font-black leading-[1.25] tracking-[-0.04em] md:text-[64px] md:leading-[1.15] md:tracking-[-0.045em]">
-            두 본능 중 무엇이<br className="md:hidden" /> 당신을 움직이나요
+        <div className="absolute inset-x-6 top-[540px] z-[4] md:inset-x-auto md:bottom-24 md:left-[72px] md:top-auto md:max-w-[640px]">
+          <h1 className="text-[34px] font-black leading-[1.25] tracking-[-0.04em] md:text-[52px] md:leading-[1.2]">
+            두 본능 중 무엇이<br /> 당신을 움직이나요
           </h1>
-          <div className="mt-6 flex flex-col items-center gap-3 md:mt-7 md:flex-row md:justify-center md:gap-3.5">
+          <div className="mt-6 flex flex-col gap-3 md:mt-7 md:flex-row md:items-center md:gap-6">
             <Link href="/test" className={`${CTA} min-h-14 w-full text-[17px] md:w-auto md:px-8`}>검사 시작하기</Link>
-            <div>
+            <div className="text-center md:text-left">
               <p className="text-[13px] text-[#8A8D98] md:text-sm">20문항, 약 3분, 가입 없이</p>
               <ParticipantCount />
             </div>
