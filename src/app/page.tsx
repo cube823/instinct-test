@@ -1,10 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Noto_Sans_KR } from "next/font/google";
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import { questions } from "@/data/questions";
 import { ChallengeBanner, ParticipantCount } from "@/components/LandingClient";
 
-const noto = Noto_Sans_KR({ weight: ["200", "300", "500", "700", "900"], subsets: ["latin"], display: "swap" });
 
 const TYPES = [
   ["crazySurvival", "미친생존"],
@@ -26,7 +25,7 @@ const CTA = "inline-flex items-center justify-center rounded-[14px] bg-[#EDEEF2]
 
 export default function Home() {
   return (
-    <div className={`${noto.className} min-h-screen overflow-hidden bg-[#06070B] text-[#EDEEF2] [word-break:keep-all]`}>
+    <div className={`min-h-screen [font-family:'Pretendard_Variable',Pretendard,sans-serif] overflow-hidden bg-[#06070B] text-[#EDEEF2] [word-break:keep-all]`}>
       <Suspense fallback={null}>
         <ChallengeBanner />
       </Suspense>
@@ -72,16 +71,27 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 실제 문항이 흐르는 띠 */}
-      <div aria-hidden className="overflow-hidden border-y border-white/10 py-4 md:py-[22px]">
-        <div className="landing-ticker flex w-max gap-9 whitespace-nowrap text-[15px] font-light text-[#C9CBD3] md:gap-14 md:text-xl">
-          {[...questions, ...questions].map((q, i) => (
-            <span key={i} className="inline-flex items-center gap-3.5">
-              <span className={`size-2 rounded-full ${q.axis === "survival" ? "bg-[#6E86F0]" : "bg-[#FF5A4C]"}`} />
-              {q.text}
-            </span>
-          ))}
-        </div>
+      {/* 실제 문항이 흐르는 두 가닥: 위는 생존(왼쪽으로), 아래는 번식(오른쪽으로) */}
+      <div aria-hidden className="relative overflow-hidden border-y border-white/10 py-6 md:py-12">
+        <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-[linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent)]" />
+        {(["survival", "reproduction"] as const).map((axis) => {
+          const items = questions.filter((q) => q.axis === axis);
+          const survival = axis === "survival";
+          return (
+            <div key={axis} className="overflow-hidden py-4 md:py-7">
+              <div
+                className={`${survival ? "landing-ticker" : "landing-ticker-rev"} flex w-max gap-10 whitespace-nowrap text-xl tracking-[-0.025em] md:gap-[72px] md:text-[34px] ${survival ? "text-[#AEB9F2]" : "text-[#FFB0A6]"}`}
+              >
+                {[...items, ...items].map((q, i) => (
+                  <span key={i} className="inline-flex items-center gap-4 md:gap-5">
+                    <span className={`size-2 rounded-full md:size-2.5 ${survival ? "bg-[#6E86F0]" : "bg-[#FF5A4C]"}`} />
+                    {q.text}
+                  </span>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       <section className="mx-auto flex max-w-[1328px] flex-wrap items-end gap-6 px-6 pb-12 pt-[72px] md:gap-12 md:px-12 md:pb-[120px] md:pt-40">
